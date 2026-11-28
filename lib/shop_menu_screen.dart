@@ -5,7 +5,7 @@ import 'globals.dart';
 import 'create_menu_screen.dart';
 import 'update_menu_screen.dart';
 
-// Shop owner: list of my menu (Read + Delete). Create and Update are other pages.
+// Shop owner: list of my menu. Tap a food to edit or delete it.
 class ShopMenuScreen extends StatefulWidget {
   const ShopMenuScreen({super.key});
 
@@ -34,26 +34,56 @@ class _ShopMenuScreenState extends State<ShopMenuScreen> {
     });
   }
 
-  Future<void> _delMenu(int id, int index) async {
-    final url = Uri.parse('$baseUrl/menu');
-    final headers = {'Content-Type': 'application/json'};
-    final body = jsonEncode({'id': id});
-    await http.delete(url, headers: headers, body: body);
-    if (!mounted) return;
-    setState(() {
-      _menu.removeAt(index);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Menu'),
       ),
-      body: Column(
-        children: [
-          ElevatedButton(
+      body: _menu.isEmpty
+          ? const Center(child: Text('No menu yet. Press CREATE to add food.'))
+          : ListView.builder(
+              itemCount: _menu.length,
+              itemBuilder: (context, index) {
+                final food = _menu[index];
+                final soldOut = food['available'] == 0;
+                return Card(
+                  child: ListTile(
+                    leading: SizedBox(
+                      width: MediaQuery.of(context).size.width * 0.2,
+                      child: foodImage(food['image']),
+                    ),
+                    title: Text(food['name']),
+                    subtitle: Text(
+                        '${toPrice(food['price']).toStringAsFixed(0)} Baht - ${food['category']}'),
+                    trailing: soldOut
+                        ? const Text(
+                            'SOLD OUT',
+                            style: TextStyle(
+                                color: Colors.red, fontWeight: FontWeight.bold),
+                          )
+                        : const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) =>
+                                  UpdateMenuScreen(id: food['id'])));
+                    },
+                  ),
+                );
+              },
+            ),
+      // CREATE button at the bottom of the page
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              foregroundColor: Colors.white,
+              backgroundColor: Colors.deepOrange,
+              padding: const EdgeInsets.all(16),
+            ),
             onPressed: () {
               Navigator.pushReplacement(
                   context,
@@ -62,42 +92,7 @@ class _ShopMenuScreenState extends State<ShopMenuScreen> {
             },
             child: const Text('CREATE'),
           ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: _menu.length,
-              itemBuilder: (context, index) {
-                final food = _menu[index];
-                final soldOut = food['available'] == 0;
-                return ListTile(
-                  leading: SizedBox(
-                    width: MediaQuery.of(context).size.width * 0.2,
-                    child: foodImage(food['image']),
-                  ),
-                  title: Text(soldOut ? '${food['name']} (sold out)' : food['name']),
-                  subtitle: Text(
-                      '${toPrice(food['price']).toStringAsFixed(0)} Baht - ${food['category']}'),
-                  onTap: () {
-                    Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) =>
-                                UpdateMenuScreen(id: food['id'])));
-                  },
-                  trailing: ElevatedButton(
-                    onPressed: () {
-                      _delMenu(food['id'], index);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.red,
-                    ),
-                    child: const Text('DEL'),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

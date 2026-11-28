@@ -78,6 +78,45 @@ class UpdateMenuScreenState extends State<UpdateMenuScreen> {
     }
   }
 
+  // Ask first, then delete this food
+  Future<void> _delete() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete menu'),
+        content: Text('Delete "${_nameController.text}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('NO'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('DELETE', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+
+    final url = Uri.parse('$baseUrl/menu');
+    final headers = {'Content-Type': 'application/json'};
+    final body = jsonEncode({'id': widget.id});
+    final res = await http.delete(url, headers: headers, body: body);
+    if (!mounted) return;
+    if (res.statusCode == 200) {
+      _showSnackBar('Delete menu success');
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const ShopMenuScreen(),
+        ),
+      );
+    } else {
+      _showSnackBar('Error deleting menu');
+    }
+  }
+
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
@@ -160,7 +199,19 @@ class UpdateMenuScreenState extends State<UpdateMenuScreen> {
                         _update();
                       }
                     },
-                    child: const Text('EDIT')))
+                    child: const Text('SAVE'))),
+            const SizedBox(
+              height: 8,
+            ),
+            SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                    onPressed: _delete,
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.red,
+                    ),
+                    child: const Text('DELETE')))
           ]),
         ),
       ),
