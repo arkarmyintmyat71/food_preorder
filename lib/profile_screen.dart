@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'globals.dart';
 import 'login_screen.dart';
 import 'edit_profile_screen.dart';
+import 'edit_shop_screen.dart';
 
 // Profile page for both students and shop owners
 class ProfileScreen extends StatefulWidget {
@@ -120,8 +121,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style:
                           TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                     ),
+                    // Tap the shop card to edit the shop
                     Card(
                       child: ListTile(
+                        onTap: () {
+                          Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) =>
+                                      const EditShopScreen()));
+                        },
                         leading: SizedBox(
                           width: MediaQuery.of(context).size.width * 0.2,
                           child:
